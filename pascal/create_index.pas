@@ -1,3 +1,36 @@
+{
+  PROGRAM   : create_index.pas
+
+  PURPOSE   : Format a list of words and page numbers as a book index.
+              The output text file can then be used as input by the RUNOFF program to produce a fully formatted
+              set of index pages for a book.
+            
+              Example (simplified)
+              input:
+                C 1
+                C 2
+                C 3
+                C 99
+                Pascal 101
+                Pascal 102
+                Pascal 112
+                Pascal 113
+                Pascal 114
+              
+              output:
+                C 1-3, 99
+                Pascal 101, 102, 112 - 114
+              
+              
+              The original Pascal program was written by Ian Bond in September 1987 when he was working as a programmer for Manchester Polytechnic,
+              Computer Services Dept., John Dalton Extension Building, Oxford Road, Manchester.
+              The program ran on the Prime mini computer, PRIMOS operating system.
+              Ian kept a copy of the program on listing paper for 39 years, before converting it to run on the Free Pascal IDE on Windows.
+            
+  AUTHOR    : Ian Bond
+  DATE      : 7 December 2026
+              
+}
 PROGRAM create_index (INPUT,OUTPUT);
 
 CONST
@@ -22,8 +55,12 @@ END; {head}
 
 PROCEDURE initialize;
 BEGIN
-    RESET(input_file,'INDEX.SRTD');
-    REWRITE(output_file,'INDEX.RUNI');
+    ASSIGN(input_file,'INDEX.SRTD');
+    RESET(input_file);
+
+    ASSIGN(output_file,'INDEX.RUNI');
+    REWRITE(output_file);
+    
     head;
 END;
 
@@ -43,12 +80,12 @@ END;
 
 FUNCTION KEYLEN :INTEGER;
 VAR
-    temp :ARRAY[1..Y] OF CHAR;
+    temp :STRING[Y];
     len,x :INTEGER;
     numeric :BOOLEAN;
 BEGIN
     len := LENGTH(input_buffer);
-    temp := UNSTR(input_buffer);
+    temp := input_buffer;
     numeric := TRUE;
     x := len;
     REPEAT
@@ -67,7 +104,7 @@ VAR
     len :INTEGER;
 BEGIN
     len := KEYLEN;
-    key := SUBSTR(input_buffer,1,len);
+    key := COPY(input_buffer,1,len);
 END;
 
 PROCEDURE store_next_key;
@@ -75,7 +112,7 @@ VAR
     len :INTEGER;
 BEGIN
     len := KEYLEN;
-    next_key := SUBSTR(input_buffer,1,len);
+    next_key := COPY(input_buffer,1,len);
 END;
 
 FUNCTION POWER10 (e :INTEGER) :INTEGER;
@@ -101,15 +138,15 @@ VAR
 BEGIN
     len1 := KEYLEN +1;
     len2 := LENGTH(input_buffer);
-    temp := SUBSTR(input_buffer,len1,len2);
-    temp_ref := UNSTR(temp);
+    temp := COPY(input_buffer,len1,len2);
+    temp_ref := temp;
     no_digits := (len2 - len1) +1;
     ref_no := 0;
     FOR l := no_digits DOWNTO 1 DO
     BEGIN
         m := no_digits-l;
         pwr := POWER10(m);
-        ref_no := ref_no + ((ORD(temp_ref[l])-176)*pwr);
+        ref_no := ref_no + ((ORD(temp_ref[l])-ORD('0'))*pwr);
     END;
     ref_no_store[posn] := ref_no;
 END;
