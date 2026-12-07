@@ -1,0 +1,358 @@
+# RUNOFF Index Formatter
+
+**Original developer:** Ian Bond  
+**Developed:** September 1987, Computer Services Department, Manchester Polytechnic (now Manchester Metropolitan University)  
+**Original environment:** Prime computer running PRIMOS; Pascal and Command Procedure Language (CPL)  
+**Recovered:** December 2026
+
+## 1. Introduction
+
+I wrote this application in 1987, aged 18, whilst working as a programmer at Manchester Polytechnic. The Polytechnic needed to produce properly formatted indexes for student theses. Digital Standard RUNOFF did not provide the required facility for consolidating consecutive page references into ranges.
+
+Rather than replace the existing document formatting software, I developed a Pascal program to perform the missing processing. The program uses the PRIMOS `SORT` utility to group index records and generates a RUNOFF input file, which RUNOFF subsequently formats into a two-column index. A CPL script automates the complete process.
+
+The original electronic files were recovered in December 2026 from photographs of the surviving printed listings, with the assistance of AI. The original compiler listing records a successful compilation on 17 September 1987 using Pascal revision 20.2.4, with `0000 ERRORS`.
+
+This README is a new functional specification, technical specification and user guide based on the recovered material and the original developer's account. It is not an original 1987 document.
+
+**Restoration status:** The historical source, script, input and all three output stages have been recovered and cross-checked. Free Pascal and C++ implementations have not yet been built or tested.
+
+## 2. Functional specification
+
+### 2.1 Purpose
+
+The application converts a list of index terms and their associated page references into an alphabetically ordered document index. A term may occur several times on one page and on several different pages.
+
+The processing must:
+
+1. Sort the input records so that references for the same index term are adjacent.
+2. Identify the index term and extract the page number from each record.
+3. Group all references belonging to the same term.
+4. Sort the references into ascending **numerical** order.
+5. Eliminate duplicate references for the same term.
+6. Consolidate sequences of three or more consecutive page numbers into a range.
+7. Retain isolated references and sequences of exactly two consecutive page numbers as individual numbers.
+8. Produce one entry for each distinct index term.
+9. Generate the RUNOFF instructions needed to format the index in two columns, with the page numbering and margins specified by the original program.
+
+The utility processes existing index records; it does not read thesis documents, determine which terms should be indexed, or generate their original page references.
+
+### 2.2 Input data — `INDEX.TEXT`
+
+The input is a sequential text file containing one index term and one decimal page reference per line. Terms may contain spaces and parenthesised qualifiers. For consistent grouping, each occurrence of a term should use the same spelling, case and spacing.
+
+Example (selected records from the original input):
+
+```text
+CONTROLLER 1
+CONTROLLER 2
+CONTROLLER 3
+CONTROLLER 4
+CONTROLLER 5
+CONTROLLER 18
+```
+
+The original data contains repeated records; these must be retained in the input and sorted intermediate file. No manual removal of duplicates is necessary.
+
+The parser identifies a page number by scanning backwards from the end of the record until a non-digit is encountered. For the original record format, a single space separates the term from the page number. The record must end with the page-number digits; do not add trailing spaces or blank records.
+
+### 2.3 Reference consolidation rules
+
+The following examples illustrate the required processing, independently of printer formatting.
+
+| Input references for one term | Output references |
+| --- | --- |
+| `7` | `7` |
+| `7, 7, 7` | `7` |
+| `3, 4` | `3, 4` |
+| `3, 4, 5` | `3 - 5` |
+| `3, 3, 4, 5, 5` | `3 - 5` |
+| `3, 4, 5, 8, 9` | `3 - 5, 8, 9` |
+| `12, 2, 4, 3` | `2 - 4, 12` |
+| `2, 3, 4, 8, 9, 10` | `2 - 4, 8 - 10` |
+
+The range endpoints are inclusive. Duplicate elimination is performed before determining the effective length of a consecutive sequence. The same page number may legitimately appear under different terms.
+
+### 2.4 Final output — `INDEX.RUNO`
+
+RUNOFF formats the consolidated index into a document suitable for printing. The recovered 1987 output occupies two pages; the first contains two columns and the second contains the remaining six entries. Long entries can wrap across lines.
+
+Selected entries from the original final output (shown here without column layout):
+
+```text
+CONSUL 1, 2, 4, 7, 13, 17
+CONTROLLER 1 - 5, 18
+LOCUS 3, 12 - 19
+PLOT 3, 8 - 10, 12 - 19
+TRANSFER FUNCTION 2 - 6, 8 - 12, 18, 19
+WHAT NOW 1 - 3, 5, 6, 9, 10, 14 - 19
+```
+
+## 3. Technical specification
+
+### 3.1 Application architecture
+
+```text
+INDEX.TEXT
+    |
+    v
+PRIMOS SORT
+    |
+    v
+INDEX.SRTD
+    |
+    v
+CREATE_INDEX (Pascal)
+    |
+    v
+INDEX.RUNI
+    |
+    v
+RUNOFF
+    |
+    v
+INDEX.RUNO
+```
+
+`BUILD.CPL` controls all three processing stages. The Pascal application performs only the specialised index consolidation, reusing the existing operating system sort facility and document formatter.
+
+### 3.2 Files
+
+The following paths correspond to the December 2026 restoration archive. The `recovered/` directory contains the restored electronic files.
+
+| File | Purpose |
+| --- | --- |
+| [`CREATE_INDEX.PASCAL`](recovered/CREATE_INDEX.PASCAL) | Original 245-line Pascal source, transcribed from the compiler listing. |
+| [`CREATE_INDEX.PAS`](recovered/CREATE_INDEX.PAS) | Identical source with a conventional Pascal file extension; not a Free Pascal port. |
+| [`BUILD.CPL`](recovered/BUILD.CPL) | PRIMOS script to sort and format the index. Does not compile the Pascal program. |
+| [`INDEX.TEXT`](recovered/INDEX.TEXT) | Original unsorted input data. |
+| [`INDEX.SRTD`](recovered/INDEX.SRTD) | Sorted intermediate data; direct input to the Pascal program. |
+| [`INDEX.RUNI`](recovered/INDEX.RUNI) | RUNOFF source generated by the Pascal program. |
+| [`INDEX.RUNO`](recovered/INDEX.RUNO) | Final formatted index, generated by RUNOFF; layout approximately reconstructed. |
+| [`INDEX_RUNO_entries.txt`](recovered/INDEX_RUNO_entries.txt) | Modern comparison file: final entries in reading order, one per line, with normalised spacing. |
+
+The original executable is not available. The `original/` directory contains the photographic evidence, and `recovery_notes/` contains the transcription and verification records.
+
+### 3.3 Constants and global variables
+
+| Constant | Value | Purpose |
+| --- | ---: | --- |
+| `F` | 2 | Minimum field width for writing a page reference. |
+| `Y` | 65 | Maximum declared string length and size of temporary character arrays. |
+| `Z` | 30 | Capacity of the reference array for a single index term, including duplicates. |
+
+| Variable | Type | Purpose |
+| --- | --- | --- |
+| `input_buffer` | `STRING[Y]` | Current record read from `INDEX.SRTD`. |
+| `ref_no_store` | `ARRAY[1..Z] OF INTEGER` | Numerical references for the current term. |
+| `key` | `STRING[Y]` | Current index key, including the separator before the page number. |
+| `next_key` | `STRING[Y]` | Index key extracted from the newly read record. |
+| `input_file`, `output_file` | `TEXT` | File handles for `INDEX.SRTD` and `INDEX.RUNI`. |
+
+### 3.4 Program structure
+
+The original program comprises 12 procedures, two functions and the main control block. Line numbers correspond to the recovered compiler listing.
+
+| Line | Routine | Responsibility |
+| ---: | --- | --- |
+| 14 | `head` | Writes the initial RUNOFF formatting commands. |
+| 23 | `initialize` | Opens input and output files and calls `head`. |
+| 30 | `terminate` | Closes both files. |
+| 36 | `init_ref` | Initialises the reference array to zero. |
+| 44 | `KEYLEN` | Determines key length by scanning trailing digits backwards. |
+| 65 | `store_key` | Extracts the current key using `SUBSTR`. |
+| 73 | `store_next_key` | Extracts the next key for comparison. |
+| 81 | `POWER10` | Calculates integer powers of ten. |
+| 96 | `store_ref` | Converts trailing digit characters into a numerical reference and stores it. |
+| 117 | `read_record` | Reads the next input record. |
+| 122 | `sort_ref_nos` | Sorts the current group's references numerically using pairwise comparisons and exchanges. |
+| 140 | `wr_ref` | Writes a page reference using field width `F`. |
+| 145 | `process_key` | Outputs the consolidated references for one term. |
+| 203 | `process_body` | Reads and groups records using control-break processing. |
+| 241 | Main control | Calls `initialize`, `process_body` and `terminate`. |
+
+### 3.5 Processing logic
+
+**Alphabetical sorting:** `BUILD.CPL` calls the PRIMOS sort utility with the original specification `1 25 AU`. On the recovered dataset, sorting by the uppercased first 25 characters reproduces the observed intermediate file exactly. The complete historical PRIMOS collation rules have not been verified. Because the page references are text at this stage, `10` can precede `2`.
+
+**Control-break processing:** `process_body` reads the first record and establishes the current key. As successive records are read, their keys are compared with the current key. Matching records are accumulated in `ref_no_store`. When a different key is encountered, the accumulated group is processed, the array is reinitialised, and the new group is started. The intention is to process the final group at end of file; the original EOF handling requires specific testing.
+
+**Numerical conversion:** `store_ref` extracts the trailing digits and reconstructs the integer using positional powers of ten. Line 112 subtracts `176` from `ORD(temp_ref[l])`. This is consistent with Prime's apparent high-bit character representation of digit zero (`48 + 128`), rather than ordinary ASCII. The original value is preserved; its interpretation should be checked during porting.
+
+**Range processing:** `process_key` sorts the stored references, writes the key and first reference, and scans the sorted array. Equal adjacent references are ignored. The counter `no_in_seq` records the number of consecutive increments of one. When a gap occurs, or the end of the group is reached, a sequence of at least two increments (three distinct page references) is output as a range. A sequence of one increment is output as two separate references. Non-consecutive references are separated by commas.
+
+The Pascal program processes one group at a time rather than storing the entire input file. For `k` references in a group, its exchange-based numerical sorting routine takes O(k²) comparisons, while the subsequent consolidation scan takes O(k) time. Storage for references is bounded by `Z`.
+
+### 3.6 RUNOFF source generation
+
+The `head` procedure writes these five literal directives to `INDEX.RUNI`:
+
+```text
+.FILE INDEX.RUNO
+.PAGEN 16
+.COLUMNS 2
+.SM 12
+.CM 10
+```
+
+Each consolidated entry is preceded by `.PARAGRAPH -5`. The output filename, page numbering, two-column layout and other formatting parameters are fixed in the Pascal source. Their exact interpretation by the historical RUNOFF installation has not been independently emulated.
+
+For example, the following lines are present in the recovered output:
+
+```text
+.PARAGRAPH -5
+CONTROLLER  1 -  5, 18
+.PARAGRAPH -5
+TRANSFER FUNCTION  2 -  6,  8 - 12, 18, 19
+```
+
+`INDEX.RUNI` is the output of the Pascal program, whereas **`INDEX.RUNO` is the final output of the complete application**.
+
+## 4. User guide
+
+### 4.1 Original PRIMOS environment (1987)
+
+Prerequisites: PRIMOS, the compatible Pascal compiler and runtime, PRIMOS `SORT`, RUNOFF and a compiled `CREATE_INDEX` program. The original executable and an exact compilation command have not survived. The compiler listing records the selected options `CREATE_INDEX.PASCAL -List`, but the complete build and link commands are not known.
+
+1. Place the original source, CPL script and `INDEX.TEXT` in the working directory.
+2. Compile and link `CREATE_INDEX.PASCAL` using the appropriate historical Pascal tools, if no runnable program is available.
+3. Ensure that `INDEX.TEXT` contains the required term/page records in the format described above.
+4. Back up any existing generated files that must be retained. The pipeline writes fixed output filenames and the Pascal program explicitly rewrites `INDEX.RUNI`.
+5. At PRIMOS command level, invoke the CPL procedure:
+
+   ```text
+   CPL BUILD.CPL
+   ```
+
+6. The script sorts the input, displays `Index being formatted ....`, runs the Pascal application, and invokes RUNOFF.
+7. Inspect `INDEX.RUNO` and print or otherwise incorporate the formatted index into the document using the site's normal document production procedure.
+
+The historical `BUILD.CPL` script is reproduced below:
+
+```text
+/* CPL PROGRAM TO SORT AND FORMAT
+/* RUNOFF INDEX
+/*
+&DATA SORT -BRIEF
+  INDEX.TEXT INDEX.SRTD
+  1 25 AU
+&END
+TYPE ''
+TYPE 'Index being formatted ....'
+TYPE ''
+R CREATE_INDEX
+RUNOFF INDEX.RUNI
+&RETURN
+```
+
+These instructions describe the original workflow; they have not been re-executed under PRIMOS during the restoration. `BUILD.CPL` orchestrates processing, not compilation.
+
+### 4.2 Running the Pascal stage independently
+
+In the historical environment, prepare `INDEX.SRTD` using the sort utility, then execute the compiled application with `R CREATE_INDEX`. The application reads the sorted file and writes `INDEX.RUNI` without interactive data entry. RUNOFF is only needed for the subsequent document formatting stage.
+
+### 4.3 Viewing the recovered results on a modern computer
+
+No compiler, emulator or RUNOFF installation is required to inspect the recovered files. Open them in a plain-text editor. Use a monospaced font for `INDEX.RUNO` and disable automatic wrapping if necessary to view the columns. The modern `INDEX_RUNO_entries.txt` comparison file is easier to read in a single column.
+
+Do not attempt to compile the unmodified historical source as though it were already a Free Pascal application. The compatibility port and its build and run instructions will be added once implemented and tested.
+
+## 5. Testing and verification
+
+### 5.1 Original regression dataset
+
+The complete historical input and output files provide a regression test for future implementations.
+
+| Measure | Recovered result |
+| --- | ---: |
+| Input records | 255 |
+| Sorted records | 255 |
+| Distinct index terms | 59 |
+| Unique term/page combinations | 175 |
+| Redundant duplicate occurrences | 80 |
+| Page references | 1–19 |
+| Maximum references for one term (`TRANSFER FUNCTION`) | 30 |
+| RUNOFF source lines | 123 |
+| Final formatted index entries | 59 |
+
+Independent checks in December 2026 established that:
+
+- Sorting the recovered input by the uppercased first 25 characters gives the recovered `INDEX.SRTD` in the same record order. All 255 records, including duplicates, are preserved.
+- Independently grouping terms, sorting distinct numerical references and compressing ranges gives all 59 entries found in `INDEX.RUNI` after normalising numeric padding.
+- All 59 normalised entries agree with `INDEX_RUNO_entries.txt`, derived from the final printed index.
+
+These checks establish the expected results of the original dataset. They are not a successful compilation or execution of the recovered Pascal code.
+
+### 5.2 Regression test procedure for restored versions
+
+1. Work in a separate test directory; retain the recovered original files as read-only reference data.
+2. Copy `INDEX.TEXT` to the working directory and run the replacement sort stage. Compare every generated sorted record with the recovered `INDEX.SRTD`, including duplicate multiplicities.
+3. Run the restored Pascal program with a working copy of the historical `INDEX.SRTD`. Compare generated `INDEX.RUNI` with the recovered reference: five header directives, 59 paragraph directives, all keys in order, and all numerical references and range separators. Compare normalised line endings and padding, then investigate any remaining differences.
+4. Test the final presentation stage separately. Compare the logical entries in column-reading order with `INDEX_RUNO_entries.txt`. Exact printer layout is a separate requirement and cannot be proven from the normalised reference alone.
+5. Repeat with the C++ implementation and compare its results with both the historical baseline and the tested Free Pascal version.
+
+### 5.3 Additional test cases
+
+The historical dataset is not exhaustive. The following cases must be exercised before claiming general correctness:
+
+| Test case | Intended result or requirement |
+| --- | --- |
+| Empty input | No index entries; valid RUNOFF header. |
+| One input record | Exactly one entry; no attempt to read beyond EOF. |
+| Final key with one record | Final entry must not be omitted. |
+| Duplicate-only group | One numerical reference. |
+| Two consecutive references | Two individual references, not a range. |
+| Three or more consecutive references | Inclusive range. |
+| Multiple ranges, duplicates and gaps | Correct ascending references and separators. |
+| 30 references for a key | Process safely at original array capacity. |
+| 31 or more references for a key | Reject safely or support dynamically in the modern implementation. |
+| Long keys and case variations | Verify sorting and grouping rules; do not merge distinct terms unintentionally. |
+| Blank or malformed records, trailing spaces, invalid or very large page numbers | Define and test validation/error handling in the port. |
+
+These are proposed tests, not claims that the original program passes them.
+
+## 6. Known limitations and restoration approach
+
+The original program was developed for a specific document production environment. Its constraints are part of the historical implementation:
+
+- Fixed string and array capacities (`Y = 65`, `Z = 30`); references beyond the array capacity are not explicitly guarded against.
+- External sorting over the specified 25-character field; grouping of longer or inconsistently spelled keys is not assured.
+- Exact key equality, with separator spacing retained, rather than case-insensitive or whitespace-normalised grouping.
+- Fixed filenames and RUNOFF formatting directives.
+- Prime-specific string functions (`UNSTR`, `SUBSTR`), file-opening syntax and character-to-integer conversion.
+- Potential EOF defects, especially an input consisting of one record or a final key consisting of one record, and limited validation of malformed input. Numerical conversion and integer overflow also require review.
+
+The original source is retained unchanged. The Free Pascal restoration should make the minimum compatibility changes first, document every change, and verify behaviour against the historical dataset. Any original logic defects should be demonstrated by tests and corrected explicitly in the restored version. The subsequent C++ implementation should preserve the verified functional behaviour before introducing enhancements such as dynamic storage or alternative output formats.
+
+## 7. Historical evidence and project status
+
+The printer banners record the following last-modified timestamps (the files were printed on 18 September 1987):
+
+| Historical file | Timestamp |
+| --- | --- |
+| `INDEX.TEXT` | 16 September 1987, 11:56:08 |
+| `BUILD.CPL` | 16 September 1987, 14:04:04 |
+| `CREATE_INDEX.LIST` | 17 September 1987, 09:50:28 |
+| `INDEX.SRTD` | 17 September 1987, 09:51:00 |
+| `INDEX.RUNI` | 17 September 1987, 09:51:04 |
+| `INDEX.RUNO` | 17 September 1987, 09:51:12 |
+
+Original evidence:
+
+- [Pascal compiler listing](original/CREATE_INDEX_PAS.pdf), including the 245 numbered source lines, symbol tables and zero-error compiler diagnostic.
+- [CPL listing](original/BUILD_CPL.pdf).
+- [Original photographs](original/photos/): `DSC00511`–`DSC00516` (input), `DSC00517`–`DSC00522` (sorted data), `DSC00523`–`DSC00525` (RUNOFF source) and `DSC00526`–`DSC00528` (final output), including printer banners.
+- [Source recovery notes](recovery_notes/CREATE_INDEX_recovery_notes.md), [input recovery notes](recovery_notes/INDEX_TEXT_recovery_notes.md) and [output recovery notes](recovery_notes/INDEX_OUTPUT_recovery_notes.md).
+
+The recovered files use ASCII with LF line endings. Original byte encoding, invisible control characters, trailing whitespace and exact printer pagination cannot be established from the photographs. The photographs remain the authoritative historical record. No original executable binaries survive in the archive.
+
+- [x] Recover the original Pascal source and CPL script.
+- [x] Recover all historical input and output stages.
+- [x] Cross-check the historical dataset and write restoration documentation.
+- [ ] Review transcription and establish a working Free Pascal version.
+- [ ] Run historical regression tests and additional boundary tests.
+- [ ] Implement and test the C++ version.
+- [ ] Review ownership and publication permissions before public distribution.
+- [ ] Publish the completed restoration, technical article and downloads.
+
+No open-source licence is asserted by this README. The original application was developed during employment at Manchester Polytechnic; ownership and permission to publish the historical code and materials should be established separately.

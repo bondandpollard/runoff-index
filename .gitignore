@@ -1,0 +1,13 @@
+# Free Pascal compiler and IDE files
+fp___.err
+fp___.out
+*.bak
+*.exe
+*.o
+*.ppu
+*.compiled
+
+# C++ compiler files
+*.obj
+*.dll
+*.pdb
