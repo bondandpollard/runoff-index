@@ -4,7 +4,7 @@
 **Developed:** September 1987, Computer Services Department, Manchester Polytechnic (now Manchester Metropolitan University)  
 **Original environment:** Prime computer running PRIMOS; Pascal and Command Procedure Language (CPL)  
 **Recovered:** December 2026  
-**C++ release:** 1.00 — accepted implementation 0.04, 9 December 2026
+**Release:** 1.00 — accepted C++ implementation 0.04 and browser implementation 0.01, 9 December 2026
 
 ## 1. Introduction
 
@@ -16,12 +16,13 @@ The original electronic files were recovered in December 2026 from photographs o
 
 This README is modern documentation based on the recovered material and the original developer's account. It is not an original 1987 document.
 
-**Restoration status:** The original source, script and all three historical output stages have been recovered and cross-checked. The restored Free Pascal application has been compiled and run. The standalone C++ application is complete for the agreed scope and has passed regression and manual acceptance testing. The JavaScript implementation remains outstanding.
+**Restoration status:** The original source, script and all three historical output stages have been recovered and cross-checked. The restored Free Pascal application has been compiled and run. The standalone C++ application is complete for the agreed scope and has passed regression and manual acceptance testing. The JavaScript browser application is complete for the agreed scope, has passed engine and browser regression tests, and has been accepted locally by the developer. Website integration and deployed-site verification remain outstanding.
 
 Modern specifications:
 
 - [Functional Specification](documents/FUNCTIONAL_SPECIFICATION.md)
 - [C++ Technical Specification](cpp/TECHNICAL_SPECIFICATION.md)
+- [Web Technical Specification](web/TECHNICAL_SPECIFICATION.md)
 
 ## 2. Functional overview
 
@@ -40,7 +41,7 @@ The processing must:
 7. Produce one entry for each distinct index term.
 8. Format the consolidated index for inclusion in a document.
 
-The utility processes existing index records; it does not read thesis documents, determine which terms should be indexed, or generate their original page references. The historical implementation uses RUNOFF instructions to format the final index. The C++ implementation performs the layout directly, without RUNOFF.
+The utility processes existing index records; it does not read thesis documents, determine which terms should be indexed, or generate their original page references. The historical implementation uses RUNOFF instructions to format the final index. Both modern implementations perform the layout directly, without RUNOFF.
 
 ### 2.2 Input data — `INDEX.TEXT`
 
@@ -138,7 +139,12 @@ INDEX.RUNO
 | [`test/INDEX_RUNO_entries.txt`](test/INDEX_RUNO_entries.txt) | Modern comparison file: final entries in reading order, one per line, with normalised spacing. |
 | [`test/pascal-test/`](test/pascal-test/) | Pascal test working directory. |
 | [`test/cpp-test/test_index.py`](test/cpp-test/test_index.py) | Automated C++ regression tests. |
-| `web/`, `test/web-test/` | Directories for the future browser implementation and its tests. |
+| [`web/index.html`](web/index.html) | Browser application entry point. |
+| [`web/index-engine.js`](web/index-engine.js) | Independent JavaScript index and layout engine. |
+| [`web/index.js`](web/index.js) | Browser input, layout controls, preview, download and print. |
+| [`web/index.css`](web/index.css) | Responsive layout and print styles. |
+| [`test/web-test/test_engine.py`](test/web-test/test_engine.py) | Cross-implementation engine regression tests. |
+| [`test/web-test/test_browser.py`](test/web-test/test_browser.py) | Automated browser regression tests. |
 
 The original executable is not available. Recovery notes are retained under `original-PRIMOS/data/` and `original-PRIMOS/documentation/`. Generated executables and test outputs are not historical reference files.
 
@@ -221,7 +227,11 @@ TRANSFER FUNCTION  2 -  6,  8 - 12, 18, 19
 
 The C++ application replaces the complete index-processing pipeline with one executable, using standard C++17 libraries. It reads unsorted input directly, validates all records and uses a `std::map` of terms containing `std::set` collections of numerical page references. This removes the separate sort stage, fixed 65-character string capacity and fixed 30-reference array. A single scan of each ordered set consolidates references into the original page ranges. The optional layout stage wraps the entries, balances the columns and generates logical pages and page numbers.
 
-The original PRIMOS and restored Pascal source files remain separate. The C++ program is the reference for the future JavaScript implementation. See the [C++ Technical Specification](cpp/TECHNICAL_SPECIFICATION.md) for the data model, routines, options and limitations.
+The original PRIMOS and restored Pascal source files remain separate. The C++ program is the reference for the JavaScript implementation. See the [C++ Technical Specification](cpp/TECHNICAL_SPECIFICATION.md) for the data model, routines, options and limitations.
+
+### 3.8 Modern browser implementation
+
+The JavaScript engine implements the same index consolidation and logical formatting rules as C++. It uses a `Map` of terms containing `Set` collections of page numbers, with explicit numerical sorting and ASCII case-insensitive term ordering. Its public `IndexEngine.generate(input, options)` interface is independent of the DOM and can be tested under Node.js. The browser interface reads local UTF-8 text files, displays results as literal text, downloads the generated output and invokes the browser print facility. All processing takes place in the browser; no records are sent to a server. See the [Web Technical Specification](web/TECHNICAL_SPECIFICATION.md).
 
 ## 4. User guide
 
@@ -309,6 +319,18 @@ In Windows Command Prompt, use `cpp\create_index.exe` instead. On other platform
 
 Layout switches require `--columns`. Numbered pages require `--page-length`; `--start-page` requires `--page-numbers`. Omit the layout options to preserve one entry per line. Exit status: 0 success, 1 input/validation/output error, 2 invalid command line. Errors are written to standard error.
 
+### 4.6 Running the browser application
+
+Open `web/index.html` in a modern browser. Keep `index-engine.js`, `index.js` and `index.css` in the same directory. No installation, registration, Node.js or server is required for local use.
+
+1. Enter or paste records, select **Load text file** to import a UTF-8 file, or select **Load sample** to try the built-in fictional example.
+2. Select Plain index, Single column or Two columns (the browser defaults to two columns). For formatted output, set the width and hanging indentation; for two columns set the separation as well.
+3. Optionally enable pagination, choose the lines per page, enable page numbers and select a starting page.
+4. Select **Generate index**, correct any errors and inspect the preview.
+5. Choose an output filename and select **Download text**. The browser manages the download location and duplicate filenames. Select **Print index** to use the browser print dialog; choose paper size, orientation and scale to suit the layout.
+
+Changing the records or layout invalidates the previous result. Generate again before downloading or printing. Invalid UTF-8 imports retain the previous records. An empty input generates an empty downloadable file with no printable pages. Use a monospaced text editor to view downloaded column output. Form feeds separate logical pages; physical printing depends on the browser and printer settings.
+
 ## 5. Testing and verification
 
 ### 5.1 Original regression dataset
@@ -364,7 +386,27 @@ Final Windows manual acceptance:
 - Two-column output: all 59 entries preserved, with 31 physical lines on the left and 30 on the right at width 35, gap 3 and indent 3.
 - Paginated output: two pages numbered 16 and 17, 28 lines per page including the footer, separated by one form feed. The final page contains 3 left-column and 4 right-column body lines. Reconstructing the entries from the supplied pages reproduces all 59 verified plain-text entries in order.
 
-**Release 1.00:** The agreed standalone C++ functionality is accepted. The tested source implementation is version 0.04; the release designation does not imply a change to the tested executable logic. The source, test scripts and specifications may now be committed as the C++ baseline for subsequent JavaScript development. See the specifications for full test and scope details.
+**Release 1.00:** The agreed standalone C++ functionality is accepted. The tested source implementation is version 0.04; the release designation does not imply a change to the tested executable logic. The C++ baseline is the reference for the completed JavaScript implementation. See the specifications for full test and scope details.
+
+### 5.4 JavaScript and browser acceptance — 9 December 2026
+
+From the repository root (Python 3 and Node.js for engine tests; Python Playwright with Chromium for browser tests):
+
+```bash
+python test/web-test/test_engine.py cpp/create_index.exe
+python test/web-test/test_browser.py
+```
+
+| Suite | Windows result | Time |
+|---|---|---:|
+| C++ | 61 methods, OK; two symbolic link subtests skipped | 2.786 s |
+| JavaScript engine | 15/15 passed | 10.621 s |
+| Browser interface | 11/11 passed | 11.140 s |
+| Combined | 87 methods; no failures or errors; two subtests skipped | |
+
+Engine tests compare the logical output with C++ for historical inputs (including sorted and shuffled input), synthetic cases and 200 seeded random cases. Browser tests cover file input, literal rendering, validation, stale output, layout, downloads, print invocation and print CSS, and mobile layout. The developer accepted the browser interface locally. The downloaded `index.txt` was independently checked: one 60-line numbered page (16), 30 entries in the left column and 29 in the right, all 59 entries in the verified historical order. Physical printer output has not been independently verified. Deployment verification remains outstanding.
+
+The accepted release 1.00 uses C++ source version 0.04 and JavaScript source version 0.01 without changing the tested code.
 
 ## 6. Known limitations and restoration approach
 
@@ -379,7 +421,7 @@ The original program was developed for a specific document production environmen
 
 The original source is retained unchanged. The Free Pascal restoration is separate from it. The C++ version preserves the verified index rules while using dynamic storage and built-in sorting and layout.
 
-The modern release is not a general-purpose RUNOFF interpreter or automatic document indexing system. It holds the input and layout in memory. ASCII-only case folding and approximate Unicode code-point widths are used; wide and combining characters may not align exactly. Long page ranges may wrap. Form-feed page breaks require appropriate viewer or printer support. Named output protection is not atomic against concurrent file creation. No PDF export, exact historical typography or physical printer control is claimed. The browser implementation has not yet been developed.
+The modern release is not a general-purpose RUNOFF interpreter or automatic document indexing system. It holds the input and layout in memory. ASCII-only case folding and approximate Unicode code-point widths are used; wide and combining characters may not align exactly. Long page ranges may wrap. Form-feed page breaks require appropriate viewer or printer support. C++ named output protection is not atomic against concurrent file creation; browser download naming and destinations are managed by the browser. No dedicated PDF export, exact historical typography or physical printer control is claimed.
 
 ## 7. Historical evidence and project status
 
@@ -413,7 +455,10 @@ The recovered files use ASCII with LF line endings. Original byte encoding, invi
 - [x] Complete Windows manual formatting and pagination acceptance.
 - [x] Finalise C++ release documentation.
 - [ ] Commit the completed C++ baseline.
-- [ ] Develop and test the JavaScript browser implementation.
+- [x] Develop and test the JavaScript browser implementation.
+- [x] Complete local browser acceptance and finalise shared and web specifications.
+- [ ] Commit and publish the accepted browser implementation.
+- [ ] Integrate and verify the website (test and live).
 - [ ] Review ownership and publication permissions before public distribution.
 - [ ] Publish the completed restoration, technical article and downloads.
 

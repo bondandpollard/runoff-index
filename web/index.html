@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>RUNOFF Index — Index Formatter</title>
+    <link rel="stylesheet" href="index.css">
+    <script src="index-engine.js" defer></script>
+    <script src="index.js" defer></script>
+</head>
+<body>
+    <header class="page-header">
+        <div class="container">
+            <p class="brand">Bond &amp; Pollard</p>
+            <h1>RUNOFF Index — Index Formatter</h1>
+            <p>Sort index terms, remove duplicate page references and consolidate consecutive pages into ranges.</p>
+        </div>
+    </header>
+    <main class="container">
+        <section class="panel" aria-labelledby="input-heading">
+            <h2 id="input-heading">Index records</h2>
+            <p>Enter or paste your records, load a text file or try the sample. All processing takes place in your browser.</p>
+            <div class="actions">
+                <button id="clear-input" type="button">Clear records</button>
+                <button id="sample-input" type="button">Load sample</button>
+                <label for="load-input">Load text file<input id="load-input" type="file"></label>
+            </div>
+            <p id="load-status" class="hint" role="status"></p>
+            <label for="records">Index records</label>
+            <textarea id="records" rows="12" spellcheck="false" aria-describedby="input-help" placeholder="INTRODUCTION 1&#10;INTRODUCTION 2&#10;INTRODUCTION 3"></textarea>
+            <p id="input-help" class="hint">One term followed by a positive decimal page number per line. Separate them with a space or tab. Multiword terms and repeated records are permitted. Do not include blank records.</p>
+        </section>
+        <section class="panel" aria-labelledby="layout-heading">
+            <h2 id="layout-heading">Formatting</h2>
+            <div class="fields">
+                <label for="columns">Output layout
+                    <select id="columns">
+                        <option value="0">Plain index</option>
+                        <option value="1">Single column</option>
+                        <option value="2" selected>Two columns</option>
+                    </select>
+                </label>
+                <label for="width">Column width<input id="width" type="number" min="8" max="1000" step="1" value="40"></label>
+                <label for="gap">Column separation<input id="gap" type="number" min="1" max="1000" step="1" value="4"></label>
+                <label for="indent">Hanging indentation<input id="indent" type="number" min="0" max="999" step="1" value="4"></label>
+                <label class="check" for="paginate"><input id="paginate" type="checkbox"> Paginate output</label>
+                <label for="page-length">Lines per page<input id="page-length" type="number" min="2" max="1000" step="1" value="60"></label>
+                <label class="check" for="page-numbers"><input id="page-numbers" type="checkbox"> Page numbers</label>
+                <label for="start-page">Starting page number<input id="start-page" type="number" min="1" max="99999999" step="1" value="1"></label>
+            </div>
+            <p class="hint">Widths and indentation are measured in characters. Numbered pages include a footer in the line count.</p>
+        </section>
+        <section class="panel" aria-labelledby="output-heading">
+            <h2 id="output-heading">Generate and export</h2>
+            <div class="actions">
+                <button id="generate" type="button" class="primary">Generate index</button>
+                <label for="output-filename">Output filename<input id="output-filename" type="text" value="index.txt"></label>
+                <button id="download" type="button" disabled>Download text</button>
+                <button id="print" type="button" disabled>Print index</button>
+            </div>
+            <p id="message" role="alert" hidden></p>
+            <p id="report-status" class="hint" role="status">No index generated.</p>
+            <p class="hint">Text downloads retain form-feed page separators. For printing, choose paper size, orientation and scale to suit your selected layout.</p>
+        </section>
+        <section id="report" class="panel report" aria-label="Generated index" hidden></section>
+    </main>
+    <footer class="container page-footer">Originally developed by Ian Bond at Manchester Polytechnic in 1987. Modernised in 2026.</footer>
+</body>
+</html>

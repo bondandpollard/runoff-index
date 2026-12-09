@@ -1,6 +1,6 @@
 # RUNOFF Index Formatter — C++ Technical Specification
 
-**Version:** 1.1 — C++ release 1.00 (tested implementation 0.04)  
+**Version:** 1.2 — C++ release 1.00 (tested implementation 0.04)  
 **Date:** 9 December 2026  
 **Functional specification:** [FUNCTIONAL_SPECIFICATION.md](../documents/FUNCTIONAL_SPECIFICATION.md)
 
@@ -96,6 +96,6 @@ Manual acceptance used the following options with the historical input:
 
 The supplied output contains two pages, each 28 physical lines including its footer, numbered 16 and 17, separated by one form feed. The final page has three physical body lines in the left column and four in the right. Splitting each page at the configured column boundaries and joining hanging continuation lines reproduces all 59 entries in the verified plain output, in order. The earlier unpaginated manual test likewise reproduced all entries. These are logical index and layout tests, not verification of physical printing or exact RUNOFF typography.
 
-The C++ implementation is accepted for the agreed scope and designated release 1.00. The source version history ends at 0.04, the tested implementation; no executable logic or test scripts have been changed during this documentation finalisation. A Git commit/tag and publication are separate actions. The C++ application is the reference implementation for subsequent JavaScript development.
+The C++ implementation is accepted for the agreed scope and designated release 1.00. The source version history ends at 0.04, the tested implementation; no executable logic or test scripts have been changed during this documentation finalisation. A Git commit/tag and publication are separate actions. The C++ application is the reference implementation for the accepted JavaScript engine. See the [Web Technical Specification](../web/TECHNICAL_SPECIFICATION.md) for cross-implementation and browser test results. The C++ source and test suite remain unchanged.
 
 The original test data and archival files must not be changed to make a test pass.
