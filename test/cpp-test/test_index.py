@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Regression tests for the standalone C++ RUNOFF Index Formatter.
+
+From the repository root (Git Bash on Windows):
+    python test/cpp-test/test_index.py cpp/create_index.exe
+
+The executable is supplied as the first argument; optional unittest arguments
+may follow it. Historical fixtures are read in place, never modified.
+"""
+
+from pathlib import Path
+import random
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURES = ROOT / "test"
+HISTORICAL = ROOT / "original-PRIMOS" / "data"
+EXECUTABLE = ROOT / "cpp" / "create_index.exe"
+
+
+class IndexTests(unittest.TestCase):
+    def run_index(self, *args):
+        return subprocess.run(
+            [str(EXECUTABLE), *(str(arg) for arg in args)],
+            capture_output=True, text=True, encoding="utf-8",
+            timeout=15, check=False,
+        )
+
+    def assert_success(self, result, expected):
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        self.assertEqual(result.stdout, expected)
+
+    def check_records(self, records, expected):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "index.txt"
+            source.write_bytes(records.encode("utf-8"))
+            self.assert_success(self.run_index(source), expected)
+
+    def check_invalid(self, records, line_number=1):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "invalid.txt"
+            source.write_bytes(records.encode("utf-8"))
+            result = self.run_index(source)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(result.stdout, "")
+            self.assertIn(f"line {line_number}:", result.stderr)
+
+    def historical_expected(self):
+        expected = (FIXTURES / "INDEX_RUNO_entries.txt").read_text(encoding="utf-8")
+        self.assertEqual(len(expected.splitlines()), 59)
+        return expected.rstrip("\n") + "\n"
+
+    def test_historical_unsorted(self):
+        source = FIXTURES / "INDEX.TEXT"
+        self.assertEqual(len(source.read_text(encoding="utf-8").splitlines()), 255)
+        self.assert_success(self.run_index(source), self.historical_expected())
+
+    def test_historical_sorted(self):
+        source = HISTORICAL / "INDEX.SRTD"
+        self.assertEqual(len(source.read_text(encoding="utf-8").splitlines()), 255)
+        self.assert_success(self.run_index(source), self.historical_expected())
+
+    def test_historical_shuffled(self):
+        records = (FIXTURES / "INDEX.TEXT").read_text(encoding="utf-8").splitlines()
+        self.assertEqual(len(records), 255)
+        random.Random(1987).shuffle(records)
+        self.check_records("\n".join(records) + "\n", self.historical_expected())
+
+    def test_empty_file(self):
+        self.check_records("", "")
+
+    def test_single_record_no_final_newline(self):
+        self.check_records("CONTROLLER 7", "CONTROLLER 7\n")
+
+    def test_final_term_single_record(self):
+        self.check_records("A 2\nA 1\nZ 5\n", "A 1, 2\nZ 5\n")
+
+    def test_duplicates(self):
+        self.check_records("A 7\nA 7\nA 7\n", "A 7\n")
+
+    def test_consecutive_pair(self):
+        self.check_records("A 4\nA 3\n", "A 3, 4\n")
+
+    def test_consecutive_range(self):
+        self.check_records("A 5\nA 3\nA 4\nA 3\nA 5\n", "A 3 - 5\n")
+
+    def test_multiple_ranges_and_gaps(self):
+        self.check_records("A 12\nA 9\nA 2\nA 4\nA 8\nA 10\nA 3\nA 14\nA 15\n",
+                           "A 2 - 4, 8 - 10, 12, 14, 15\n")
+
+    def test_numeric_sort(self):
+        self.check_records("A 100\nA 12\nA 2\nA 10\n", "A 2, 10, 12, 100\n")
+
+    def test_term_sort_and_case(self):
+        self.check_records("zebra 2\nApple 3\napple 1\nBANANA 4\nApple 2\n",
+                           "Apple 2, 3\napple 1\nBANANA 4\nzebra 2\n")
+
+    def test_multiword_terms(self):
+        self.check_records("PO (locus) 17\nPO (consul) 3\nPO (locus) 14\n",
+                           "PO (consul) 3\nPO (locus) 14, 17\n")
+
+    def test_more_than_30_references(self):
+        records = "".join(f"A {page}\n" for page in range(100, 0, -1))
+        self.check_records(records, "A 1 - 100\n")
+
+    def test_long_terms_with_common_prefix(self):
+        prefix = "X" * 100
+        self.check_records(f"{prefix}B 3\n{prefix}A 2\n{prefix}A 1\n",
+                           f"{prefix}A 1, 2\n{prefix}B 3\n")
+
+    def test_windows_line_endings_and_separator_spacing(self):
+        self.check_records(" A  2  \r\nA\t1\r\nA 3\r\n", "A 1 - 3\n")
+
+    def test_maximum_int_page(self):
+        self.check_records("A 2147483647\nA 2147483645\nA 2147483646\n",
+                           "A 2147483645 - 2147483647\n")
+
+    def test_invalid_records(self):
+        for record in ("\n", "   \n", "123\n", " 123\n", "TERM\n",
+                       "TERM zero\n", "TERM 0\n", "TERM -1\n", "TERM +1\n",
+                       "TERM 1.5\n", "TERM 12x\n", "TERM 2147483648\n",
+                       "TERM 999999999999999999999\n", "BAD\x01TERM 1\n"):
+            with self.subTest(record=record):
+                self.check_invalid(record)
+
+    def test_invalid_later_record_no_partial_output(self):
+        self.check_invalid("GOOD 1\nBAD 0\n", line_number=2)
+
+    def test_missing_input_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = self.run_index(Path(directory) / "missing.txt")
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("cannot open input file", result.stderr)
+
+    def test_invalid_command_line(self):
+        for args in ((), ("one", "two")):
+            with self.subTest(args=args):
+                result = self.run_index(*args)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+                self.assertIn("Usage:", result.stderr)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and not sys.argv[1].startswith("-"):
+        EXECUTABLE = Path(sys.argv.pop(1)).resolve()
+    if not EXECUTABLE.is_file():
+        sys.exit(f"Executable not found: {EXECUTABLE}")
+    unittest.main(verbosity=2)
