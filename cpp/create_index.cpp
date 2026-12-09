@@ -1,9 +1,11 @@
 // create_index.cpp
 // Bond and Pollard Ltd
 // 09/12/2026  0.01  IAB  Initial standalone index consolidation engine.
+// 09/12/2026  0.02  IAB  Optional output filename with overwrite protection.
 
 #include <algorithm>
 #include <charconv>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <map>
@@ -134,11 +136,33 @@ void write_index(std::ostream& output, const Index& index)
         throw std::runtime_error("error writing output");
 }
 
+// Refuse an existing destination, including directories and symbolic links.
+// This check assumes no other process creates the path before it is opened.
+void write_index_file(const std::string& filename, const Index& index)
+{
+    std::error_code error;
+    const auto status = std::filesystem::symlink_status(filename, error);
+    if (error && error != std::errc::no_such_file_or_directory)
+        throw std::runtime_error("cannot inspect output file: " + filename +
+                                 ": " + error.message());
+    if (status.type() != std::filesystem::file_type::not_found)
+        throw std::runtime_error("output destination already exists: " + filename);
+
+    std::ofstream output(filename);
+    if (!output)
+        throw std::runtime_error("cannot open output file: " + filename);
+
+    write_index(output, index);
+    output.close();
+    if (!output)
+        throw std::runtime_error("error closing output file: " + filename);
+}
+
 int main(int argc, char* argv[])
 {
-    if (argc != 2)
+    if (argc != 2 && argc != 3)
     {
-        std::cerr << "Usage: create_index <input-file>\n";
+        std::cerr << "Usage: create_index <input-file> [output-file]\n";
         return 2;
     }
     try
@@ -149,10 +173,15 @@ int main(int argc, char* argv[])
 
         // Validate all records before producing any index entries.
         const Index index = read_index(input);
-        write_index(std::cout, index);
-        std::cout.flush();
-        if (!std::cout)
-            throw std::runtime_error("error writing output");
+        if (argc == 3)
+            write_index_file(argv[2], index);
+        else
+        {
+            write_index(std::cout, index);
+            std::cout.flush();
+            if (!std::cout)
+                throw std::runtime_error("error writing output");
+        }
     }
     catch (const std::exception& error)
     {

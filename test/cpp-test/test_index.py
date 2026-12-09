@@ -138,8 +138,99 @@ class IndexTests(unittest.TestCase):
             self.assertEqual(result.stdout, "")
             self.assertIn("cannot open input file", result.stderr)
 
+    def check_file_error(self, source, destination, message):
+        result = self.run_index(source, destination)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertIn(message, result.stderr)
+
+    def test_output_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input file.txt"
+            destination = Path(directory) / "output file.txt"
+            source.write_text("A 3\nA 1\nA 2\n", encoding="utf-8")
+            self.assert_success(self.run_index(source, destination), "")
+            self.assertEqual(destination.read_text(encoding="utf-8"), "A 1 - 3\n")
+            self.assertEqual(source.read_text(encoding="utf-8"), "A 3\nA 1\nA 2\n")
+
+    def test_empty_output_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "empty.txt"
+            destination = Path(directory) / "output.txt"
+            source.write_bytes(b"")
+            self.assert_success(self.run_index(source, destination), "")
+            self.assertEqual(destination.read_bytes(), b"")
+
+    def test_existing_output_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            destination = Path(directory) / "output.txt"
+            source.write_bytes(b"A 1\n")
+            destination.write_bytes(b"Do not overwrite\r\n")
+            self.check_file_error(source, destination, "already exists")
+            self.assertEqual(destination.read_bytes(), b"Do not overwrite\r\n")
+
+    def test_input_as_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            source.write_bytes(b"A 1\n")
+            self.check_file_error(source, source, "already exists")
+            self.assertEqual(source.read_bytes(), b"A 1\n")
+
+    def test_output_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            source.write_bytes(b"A 1\n")
+            destination = Path(directory) / "output"
+            destination.mkdir()
+            self.check_file_error(source, destination, "already exists")
+            self.assertTrue(destination.is_dir())
+
+    def test_missing_output_parent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            source.write_bytes(b"A 1\n")
+            destination = Path(directory) / "missing" / "output.txt"
+            self.check_file_error(source, destination, "cannot open output file")
+            self.assertFalse(destination.parent.exists())
+
+    def test_invalid_input_no_output_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            destination = Path(directory) / "output.txt"
+            source.write_bytes(b"GOOD 1\nBAD 0\n")
+            self.check_file_error(source, destination, "line 2:")
+            self.assertFalse(destination.exists())
+
+    def test_output_symbolic_link(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            source.write_bytes(b"A 1\n")
+            target = Path(directory) / "target.txt"
+            target.write_bytes(b"Do not overwrite\n")
+            for name, link_target in (("existing", target),
+                                      ("dangling", Path(directory) / "missing.txt")):
+                with self.subTest(name=name):
+                    destination = Path(directory) / name
+                    try:
+                        destination.symlink_to(link_target)
+                    except (OSError, NotImplementedError) as error:
+                        self.skipTest(f"Symbolic links unavailable: {error}")
+                    self.check_file_error(source, destination, "already exists")
+                    self.assertTrue(destination.is_symlink())
+                    self.assertEqual(target.read_bytes(), b"Do not overwrite\n")
+                    if name == "dangling":
+                        self.assertFalse(link_target.exists())
+
+    def test_historical_output_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "output.txt"
+            self.assert_success(self.run_index(FIXTURES / "INDEX.TEXT", destination), "")
+            self.assertEqual(destination.read_text(encoding="utf-8"),
+                             self.historical_expected())
+
     def test_invalid_command_line(self):
-        for args in ((), ("one", "two")):
+        for args in ((), ("one", "two", "three")):
             with self.subTest(args=args):
                 result = self.run_index(*args)
                 self.assertEqual(result.returncode, 2)
