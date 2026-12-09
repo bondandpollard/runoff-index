@@ -238,6 +238,130 @@ class IndexTests(unittest.TestCase):
                 self.assertIn("Usage:", result.stderr)
 
 
+    def check_layout(self, records, expected, *options):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            source.write_bytes(records.encode("utf-8"))
+            self.assert_success(self.run_index(source, *options), expected)
+
+    def test_single_column_wrapping(self):
+        self.check_layout("ALPHA BETA 1\nALPHA BETA 3\nALPHA BETA 5\n",
+                          "ALPHA BETA 1,\n    3, 5\n",
+                          "--columns", 1, "--width", 13)
+
+    def test_exact_column_width(self):
+        self.check_layout("ABCDEFGH 1\n", "ABCDEFGH 1\n",
+                          "--columns", 1, "--width", 10)
+
+    def test_long_word_wrap(self):
+        self.check_layout("ABCDEFGHIJKLMNO 1\n", "ABCDEFGH\n  IJKLMN\n  O 1\n",
+                          "--columns", 1, "--width", 8, "--indent", 2)
+
+    def test_zero_indent(self):
+        self.check_layout("ALPHA BETA 1\n", "ALPHA\nBETA 1\n",
+                          "--columns", 1, "--width", 8, "--indent", 0)
+
+    def test_two_columns_even(self):
+        self.check_layout("D 4\nB 2\nA 1\nC 3\n",
+                          "A 1        C 3\nB 2        D 4\n",
+                          "--columns", 2, "--width", 8, "--gap", 3)
+
+    def test_two_columns_odd(self):
+        self.check_layout("E 5\nD 4\nB 2\nA 1\nC 3\n",
+                          "A 1        D 4\nB 2        E 5\nC 3\n",
+                          "--columns", 2, "--width", 8, "--gap", 3)
+
+    def test_balance_wrapped_entries(self):
+        # One three-line entry, then three one-line entries: split 3:3.
+        self.check_layout("AABCDEFGHIJKLMNO 1\nB 2\nC 3\nD 4\n",
+                          "AABCDEFG   B 2\n  HIJKLM   C 3\n  NO 1     D 4\n",
+                          "--columns", 2, "--width", 8, "--gap", 3, "--indent", 2)
+
+    def test_right_column_longer(self):
+        self.check_layout("A 1\nZABCDEFGHIJKLMNO 1\n",
+                          "A 1        ZABCDEFG\n             HIJKLM\n             NO 1\n",
+                          "--columns", 2, "--width", 8, "--gap", 3, "--indent", 2)
+
+    def test_two_columns_single_entry(self):
+        self.check_layout("ALPHA BETA 1\n", "ALPHA\n  BETA 1\n",
+                          "--columns", 2, "--width", 8, "--indent", 2)
+
+    def test_formatted_empty(self):
+        self.check_layout("", "", "--columns", 2)
+
+    def test_utf8_wrap_and_alignment(self):
+        self.check_layout("AAAAAAAA 1\nÉÉÉÉÉÉÉÉ 2\n",
+                          "AAAAAAAA   ÉÉÉÉÉÉÉÉ\n  1          2\n",
+                          "--columns", 2, "--width", 8, "--gap", 3, "--indent", 2)
+
+    def test_formatted_output_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            destination = Path(directory) / "formatted index.txt"
+            source.write_bytes(b"A 1\nB 2\n")
+            self.assert_success(self.run_index(source, destination, "--columns", 2,
+                                               "--width", 8, "--gap", 3), "")
+            self.assertEqual(destination.read_text(encoding="utf-8"), "A 1        B 2\n")
+
+    def test_formatted_overwrite_protection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            destination = Path(directory) / "output.txt"
+            source.write_bytes(b"A 1\n")
+            destination.write_bytes(b"Keep this file\n")
+            result = self.run_index(source, destination, "--columns", 2)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("already exists", result.stderr)
+            self.assertEqual(destination.read_bytes(), b"Keep this file\n")
+
+    def test_invalid_layout_options(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            destination = Path(directory) / "output.txt"
+            source.write_bytes(b"A 1\n")
+            for options in (("--columns", 0), ("--columns", 3), ("--columns",),
+                            ("--columns", 2, "--width", 7),
+                            ("--columns", 2, "--width", 1001),
+                            ("--columns", 2, "--gap", 0),
+                            ("--columns", 1, "--indent", -1),
+                            ("--columns", 1, "--width", 8, "--indent", 8),
+                            ("--columns", 2, "--gap", "1x"),
+                            ("--columns", 2, "--columns", 1),
+                            ("--width", 40), ("--unknown", 1)):
+                with self.subTest(options=options):
+                    result = self.run_index(source, destination, *options)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("Usage:", result.stderr)
+                    self.assertFalse(destination.exists())
+
+    def test_formatted_invalid_input(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            destination = Path(directory) / "output.txt"
+            source.write_bytes(b"GOOD 1\nBAD 0\n")
+            result = self.run_index(source, destination, "--columns", 2)
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, "")
+            self.assertIn("line 2:", result.stderr)
+            self.assertFalse(destination.exists())
+
+    def test_historical_two_columns(self):
+        expected = self.historical_expected().splitlines()
+        width, gap = 80, 4
+        result = self.run_index(FIXTURES / "INDEX.TEXT", "--columns", 2,
+                                "--width", width, "--gap", gap)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        rows = result.stdout.splitlines()
+        self.assertEqual(len(rows), 30)
+        left = [row[:width].rstrip() for row in rows]
+        right = [row[width + gap:] for row in rows if len(row) > width + gap]
+        self.assertEqual(left + right, expected)
+        self.assertTrue(all(len(row) <= width * 2 + gap for row in rows))
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and not sys.argv[1].startswith("-"):
         EXECUTABLE = Path(sys.argv.pop(1)).resolve()

@@ -1,0 +1,31 @@
+AN (locus) 16, 17                     NY (consul) 3, 10
+AR (locus) 17                         NYQUIST 3, 8, 10
+BO (consul) 3, 8                      OL (consul) 3
+BODE 3, 8                             ORDER 2, 4, 5, 7, 18
+CE (consul) 2, 3                      OUTPUT 1, 2
+CO (consul) 3                         PITCH 1, 4
+CONSUL 1, 2, 4, 7, 13, 17             PLANT 2, 3, 5, 18
+CONTROLLER 1 - 5, 18                  PLOT 3, 8 - 10, 12 - 19
+DA (locus) 17, 19                     PO (consul) 3
+DENOMINATOR 2, 5, 7, 18               PO (locus) 14, 17
+DR (locus) 15, 17                     POLYNOMIAL 2 - 4, 7
+EX (consul) 2                         RA (consul) 3
+EX (locus) 17                         RE (locus) 17
+FORWARD PATH 2                        RO (consul) 3, 7
+FR (consul) 3, 9                      ROOT 3, 4, 7, 12, 18, 19
+GAIN 3, 4, 6, 8, 11, 13, 14           ROUTH 3, 7
+GRAPHICS 1                            RUN 1, 2
+GS (consul) 3                         SA (consul) 3
+HS (consul) 3                         SATELLITE 1, 4
+INPUT 1, 2                            SF (consul) 3
+KB (locus) 17                         ST (consul) 3
+KS (consul) 3                         TF (consul) 3, 6
+LAPLACE 2                             TRANSDUCER 2
+LO (consul) 3, 12, 19                 TRANSFER FUNCTION 2 - 6, 8 - 12,
+LOCUS 3, 12 - 19                         18, 19
+LOOP 2, 3, 6 - 8, 13, 14              UC (locus) 17 - 19
+MA (consul) 3, 11                     WHAT NOW 1 - 3, 5, 6, 9, 10, 14 -
+NE (consul) 3 - 5, 18                    19
+NI (consul) 3, 9                      ZE (consul) 3, 7
+NICHOLS 3, 8, 9                       ZF (consul) 3, 18
+NUMERATOR 2, 5, 18
