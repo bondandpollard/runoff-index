@@ -1,6 +1,6 @@
 # RUNOFF Index Formatter — Functional Specification
 
-**Version:** 1.2 — shared accepted C++ and JavaScript release 1.00  
+**Version:** 1.3 — shared accepted C++ and JavaScript release 1.00  
 **Date:** 9 December 2026  
 **Original developer:** Ian Bond, Manchester Polytechnic, 1987
 
@@ -58,7 +58,7 @@ The C++ regression suite is `test/cpp-test/test_index.py`. The JavaScript engine
 | Manual two-column acceptance | All 59 entries preserved; 31 physical lines left and 30 right at width 35, gap 3 and indent 3. |
 | Manual paginated acceptance | Two pages numbered 16 and 17, each 28 lines including footer; all 59 entries reconstructed in order. Final page contains 3 left-column and 4 right-column body lines. |
 
-The Windows regression results are the developer's reported run of version 0.04. The supplied paginated text was independently checked against the verified plain-text output. Linux results are the previously recorded development tests. The historical logical entries, not exact printer typography, define acceptance. Version 1.00 designates the accepted C++ release with the tested 0.04 implementation unchanged. The browser implementation has also been accepted locally, using tested engine and interface source version 0.01. Website integration and deployed-site testing remain outstanding.
+The Windows regression results are the developer's reported run of version 0.04. The supplied paginated text was independently checked against the verified plain-text output. Linux results are the previously recorded development tests. The historical logical entries, not exact printer typography, define acceptance. Version 1.00 designates the accepted C++ release with the tested 0.04 implementation unchanged. The browser implementation has also been accepted locally, using tested engine and interface source version 0.01. Website integration and page updates were reported complete by the developer on 9 December 2026. Separate deployed-site acceptance results have not yet been recorded.
 
 ### 4.2 JavaScript and browser acceptance — 9 December 2026
 
@@ -70,7 +70,7 @@ The Windows regression results are the developer's reported run of version 0.04.
 | Downloaded numbered output | 60 physical lines including footer 16; 30 left-column and 29 right-column entries; all 59 entries match verified historical order. |
 | Combined Windows regression | 87 test methods, no failures or errors; two C++ symbolic link subtests skipped owing to privileges. |
 
-The automated browser print test verifies invocation and print CSS, not physical printing. Verify the deployed application before publication, including resources, input, preview, download and print preview.
+The automated browser print test verifies invocation and print CSS, not physical printing. Record deployed-site verification separately, including resources, input, preview, download and print preview. The website application is linked at [RUNOFF Index](https://www.bondpollard.co.uk/applications/runoff-index/index.html).
 
 ## 5. Scope limitations
 

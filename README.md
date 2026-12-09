@@ -16,7 +16,13 @@ The original electronic files were recovered in December 2026 from photographs o
 
 This README is modern documentation based on the recovered material and the original developer's account. It is not an original 1987 document.
 
-**Restoration status:** The original source, script and all three historical output stages have been recovered and cross-checked. The restored Free Pascal application has been compiled and run. The standalone C++ application is complete for the agreed scope and has passed regression and manual acceptance testing. The JavaScript browser application is complete for the agreed scope, has passed engine and browser regression tests, and has been accepted locally by the developer. Website integration and deployed-site verification remain outstanding.
+**Restoration status:** The original source, script and all three historical output stages have been recovered and cross-checked. The restored Free Pascal application has been compiled and run. The standalone C++ application is complete for the agreed scope and has passed regression and manual acceptance testing. The JavaScript browser application is complete for the agreed scope, has passed engine and browser regression tests, and has been accepted locally by the developer. The accepted C++ and browser implementations have been committed and published in the GitHub repository. The developer confirmed on 9 December 2026 that the website is up to date. Separate deployed-site acceptance results have not yet been recorded.
+
+Website resources:
+
+- [Launch RUNOFF Index](https://www.bondpollard.co.uk/applications/runoff-index/index.html)
+- [Technical article — From RUNOFF to JavaScript: Restoring a 1987 Index Formatter](https://www.bondpollard.co.uk/blog15.php)
+- [Applications](https://www.bondpollard.co.uk/applications.php) and [Downloads](https://www.bondpollard.co.uk/downloads.php)
 
 Modern specifications:
 
@@ -404,7 +410,7 @@ python test/web-test/test_browser.py
 | Browser interface | 11/11 passed | 11.140 s |
 | Combined | 87 methods; no failures or errors; two subtests skipped | |
 
-Engine tests compare the logical output with C++ for historical inputs (including sorted and shuffled input), synthetic cases and 200 seeded random cases. Browser tests cover file input, literal rendering, validation, stale output, layout, downloads, print invocation and print CSS, and mobile layout. The developer accepted the browser interface locally. The downloaded `index.txt` was independently checked: one 60-line numbered page (16), 30 entries in the left column and 29 in the right, all 59 entries in the verified historical order. Physical printer output has not been independently verified. Deployment verification remains outstanding.
+Engine tests compare the logical output with C++ for historical inputs (including sorted and shuffled input), synthetic cases and 200 seeded random cases. Browser tests cover file input, literal rendering, validation, stale output, layout, downloads, print invocation and print CSS, and mobile layout. The developer accepted the browser interface locally. The downloaded `index.txt` was independently checked: one 60-line numbered page (16), 30 entries in the left column and 29 in the right, all 59 entries in the verified historical order. Physical printer output has not been independently verified. Website updates are complete as reported by the developer; separate deployed-site acceptance results have not yet been recorded.
 
 The accepted release 1.00 uses C++ source version 0.04 and JavaScript source version 0.01 without changing the tested code.
 
@@ -454,12 +460,13 @@ The recovered files use ASCII with LF line endings. Original byte encoding, invi
 - [x] Pass C++ historical regression and additional boundary tests.
 - [x] Complete Windows manual formatting and pagination acceptance.
 - [x] Finalise C++ release documentation.
-- [ ] Commit the completed C++ baseline.
+- [x] Commit the completed C++ baseline.
 - [x] Develop and test the JavaScript browser implementation.
 - [x] Complete local browser acceptance and finalise shared and web specifications.
-- [ ] Commit and publish the accepted browser implementation.
-- [ ] Integrate and verify the website (test and live).
-- [ ] Review ownership and publication permissions before public distribution.
-- [ ] Publish the completed restoration, technical article and downloads.
+- [x] Commit and publish the accepted browser implementation.
+- [x] Update the website application, technical article, navigation and downloads page (developer-confirmed).
+- [ ] Record deployed-site acceptance checks for the IONOS test and live environments.
+- [ ] Confirm ownership and publication permissions for the historical material.
+- [x] Publish the completed restoration on GitHub; website article and download links updated (developer-confirmed).
 
 No open-source licence is asserted by this README. The original application was developed during employment at Manchester Polytechnic; ownership and permission to publish the historical code and materials should be established separately.

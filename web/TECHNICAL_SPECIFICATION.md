@@ -1,6 +1,6 @@
 # RUNOFF Index Formatter — Web Technical Specification
 
-**Version:** 1.0 — accepted browser release 1.00 (tested source 0.01)  
+**Version:** 1.1 — accepted browser release 1.00 (tested source 0.01)  
 **Date:** 9 December 2026  
 **Functional specification:** [FUNCTIONAL_SPECIFICATION.md](../documents/FUNCTIONAL_SPECIFICATION.md)  
 **Reference implementation:** [C++ Technical Specification](../cpp/TECHNICAL_SPECIFICATION.md)
@@ -80,6 +80,10 @@ Local browser manual acceptance was reported successful by the developer. The su
 
 ## 6. Deployment and limitations
 
-Deploy the four application files together under the proposed website directory `applications/runoff-index/`. Copy them unchanged from the tested `web/` directory. Test local website integration, then FTP to the IONOS test and live directories and verify each deployment. No deployed-site tests have yet been recorded.
+The Bond & Pollard website uses `applications/runoff-index/` as the application directory. The developer confirmed on 9 December 2026 that the website is up to date. The application is linked from the [Applications page](https://www.bondpollard.co.uk/applications.php) and [technical article](https://www.bondpollard.co.uk/blog15.php); its source and specifications are available in the [GitHub repository](https://github.com/bondandpollard/runoff-index).
+
+**Website application:** [Launch RUNOFF Index](https://www.bondpollard.co.uk/applications/runoff-index/index.html).
+
+For subsequent deployments, copy the four application files together, unchanged from the tested `web/` directory, then FTP to the IONOS test and live directories and verify each deployment. Record checks of resource loading, record entry and import, generation, preview, download, print preview and mobile layout. Separate deployed-site acceptance results have not yet been recorded; local browser acceptance remains the recorded test baseline.
 
 ASCII-only case folding, approximate Unicode code-point widths and memory limits are shared with the C++ implementation. Page ranges may wrap; exact historic RUNOFF typography is not required. Paper size, scale, orientation and printer/browser behaviour determine physical print pagination. There is no dedicated PDF export, automatic document indexing or general RUNOFF interpreter.

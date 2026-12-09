@@ -1,6 +1,6 @@
 # RUNOFF Index Formatter — C++ Technical Specification
 
-**Version:** 1.2 — C++ release 1.00 (tested implementation 0.04)  
+**Version:** 1.3 — C++ release 1.00 (tested implementation 0.04)  
 **Date:** 9 December 2026  
 **Functional specification:** [FUNCTIONAL_SPECIFICATION.md](../documents/FUNCTIONAL_SPECIFICATION.md)
 
@@ -88,14 +88,14 @@ Version 0.04 retains all 46 previous methods and adds 15 for single/two-column p
 
 The developer reported `Ran 61 tests in 2.786s` and `OK (skipped=2)` on Windows. Both skipped subtests were the existing and dangling symbolic link cases (`WinError 1314`, privilege not held); these passed in the recorded Linux run. No test failures or errors were reported. This is not a claim that Windows exercised the skipped cases.
 
-Manual acceptance used the following options with the historical input:
+To reproduce the manual acceptance test, use the following options with the historical input and a new output filename. The original acceptance output is retained as `test/cpp-test/index_paginated.txt`; it must not be overwritten. Ensure the new destination does not already exist before running the command:
 
 ```bash
-./cpp/create_index.exe test/INDEX.TEXT test/cpp-test/index_paginated.txt --columns 2 --width 35 --gap 3 --indent 3 --page-length 28 --page-numbers --start-page 16
+./cpp/create_index.exe test/INDEX.TEXT index_paginated_acceptance.txt --columns 2 --width 35 --gap 3 --indent 3 --page-length 28 --page-numbers --start-page 16
 ```
 
 The supplied output contains two pages, each 28 physical lines including its footer, numbered 16 and 17, separated by one form feed. The final page has three physical body lines in the left column and four in the right. Splitting each page at the configured column boundaries and joining hanging continuation lines reproduces all 59 entries in the verified plain output, in order. The earlier unpaginated manual test likewise reproduced all entries. These are logical index and layout tests, not verification of physical printing or exact RUNOFF typography.
 
-The C++ implementation is accepted for the agreed scope and designated release 1.00. The source version history ends at 0.04, the tested implementation; no executable logic or test scripts have been changed during this documentation finalisation. A Git commit/tag and publication are separate actions. The C++ application is the reference implementation for the accepted JavaScript engine. See the [Web Technical Specification](../web/TECHNICAL_SPECIFICATION.md) for cross-implementation and browser test results. The C++ source and test suite remain unchanged.
+The C++ implementation is accepted for the agreed scope and designated release 1.00. The source version history ends at 0.04, the tested implementation; no executable logic or test scripts have been changed during this documentation finalisation. The accepted C++ and browser implementations have been committed and published in the GitHub repository. The release designation does not assert that a Git tag has been created. The C++ application is the reference implementation for the accepted JavaScript engine. See the [Web Technical Specification](../web/TECHNICAL_SPECIFICATION.md) for cross-implementation and browser test results. The C++ source and test suite remain unchanged.
 
 The original test data and archival files must not be changed to make a test pass.
