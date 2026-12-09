@@ -1,0 +1,1 @@
+g++ -std=c++17 -Wall -Wextra -pedantic create_index.cpp -o create_index.exe
