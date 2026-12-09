@@ -362,6 +362,131 @@ class IndexTests(unittest.TestCase):
         self.assertTrue(all(len(row) <= width * 2 + gap for row in rows))
 
 
+    def test_paginated_single_column(self):
+        self.check_layout("D 4\nA 1\nC 3\nB 2\nE 5\n",
+                          "A 1\nB 2\n\f\nC 3\nD 4\n\f\nE 5\n",
+                          "--columns", 1, "--page-length", 2)
+
+    def test_paginated_two_columns(self):
+        self.check_layout("A 1\nB 2\nC 3\nD 4\nE 5\nF 6\nG 7\n",
+                          "A 1        C 3\nB 2        D 4\n\f\nE 5        G 7\nF 6\n",
+                          "--columns", 2, "--width", 8, "--gap", 3,
+                          "--page-length", 2)
+
+    def test_short_final_page_balanced(self):
+        self.check_layout("A 1\nB 2\nC 3\n",
+                          "A 1        C 3\nB 2\n",
+                          "--columns", 2, "--width", 8, "--gap", 3,
+                          "--page-length", 10)
+
+    def test_paginated_keep_entry_together(self):
+        self.check_layout("A 1\nB 2\nCDEFGHIJK 3\nD 4\n",
+                          "A 1\nB 2\n\f\nCDEFGHIJ\n  K 3\nD 4\n",
+                          "--columns", 1, "--width", 8, "--indent", 2,
+                          "--page-length", 3)
+
+    def test_paginated_keep_entry_in_column(self):
+        self.check_layout("A 1\nB 2\nCDEFGHIJK 3\nD 4\n",
+                          "A 1        CDEFGHIJ\nB 2          K 3\n           D 4\n",
+                          "--columns", 2, "--width", 8, "--gap", 3,
+                          "--indent", 2, "--page-length", 3)
+
+    def test_paginated_oversize_entry(self):
+        self.check_layout("ABCDEFGHIJKLMNO 1\nZ 2\n",
+                          "ABCDEFGH\n  IJKLMN\n\f\n  O 1\nZ 2\n",
+                          "--columns", 1, "--width", 8, "--indent", 2,
+                          "--page-length", 2)
+
+    def test_paginated_oversize_two_columns(self):
+        self.check_layout("ABCDEFGHIJKLMNOPQRSTU 1\nZ 2\n",
+                          "ABCDEFGH     OPQRST\n  IJKLMN     U 1\n\f\nZ 2\n",
+                          "--columns", 2, "--width", 8, "--gap", 3,
+                          "--indent", 2, "--page-length", 2)
+
+    def test_numbered_pages(self):
+        self.check_layout("A 1\nB 2\nC 3\n",
+                          "A 1\nB 2\n   16\n\f\nC 3\n\n   17\n",
+                          "--columns", 1, "--width", 8, "--page-length", 3,
+                          "--page-numbers", "--start-page", 16)
+
+    def test_numbered_two_columns(self):
+        self.check_layout("A 1\nB 2\nC 3\nD 4\nE 5\n",
+                          "A 1        C 3\nB 2        D 4\n        16\n\f\nE 5\n\n        17\n",
+                          "--columns", 2, "--width", 8, "--gap", 3,
+                          "--page-length", 3, "--page-numbers", "--start-page", 16)
+
+    def test_page_number_default_and_minimum_length(self):
+        self.check_layout("A 1\nB 2\n", "A 1\n   1\n\f\nB 2\n   2\n",
+                          "--columns", 1, "--width", 8, "--page-length", 2,
+                          "--page-numbers")
+
+    def test_paginated_empty(self):
+        self.check_layout("", "", "--columns", 2, "--page-length", 2,
+                          "--page-numbers")
+
+    def test_paginated_exact_fit(self):
+        self.check_layout("A 1\nB 2\nC 3\nD 4\n",
+                          "A 1        C 3\nB 2        D 4\n",
+                          "--columns", 2, "--width", 8, "--gap", 3,
+                          "--page-length", 2)
+
+    def test_invalid_pagination_options(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            destination = Path(directory) / "output.txt"
+            source.write_bytes(b"A 1\n")
+            for options in (("--page-length", 3),
+                            ("--columns", 1, "--page-length", 1),
+                            ("--columns", 1, "--page-length", 1001),
+                            ("--columns", 1, "--page-length"),
+                            ("--columns", 1, "--page-numbers"),
+                            ("--columns", 1, "--page-length", 3, "--start-page", 2),
+                            ("--columns", 1, "--page-length", 3, "--page-numbers", "--start-page", 0),
+                            ("--columns", 1, "--page-length", 3, "--page-numbers", "--start-page", 100000000),
+                            ("--columns", 1, "--page-length", 3, "--page-numbers", "--page-numbers")):
+                with self.subTest(options=options):
+                    result = self.run_index(source, destination, *options)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("Usage:", result.stderr)
+                    self.assertFalse(destination.exists())
+
+    def test_paginated_output_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "input.txt"
+            destination = Path(directory) / "paginated.txt"
+            source.write_bytes(b"A 1\nB 2\nC 3\n")
+            options = ("--columns", 1, "--width", 8, "--page-length", 2)
+            self.assert_success(self.run_index(source, destination, *options), "")
+            self.assertEqual(destination.read_text(encoding="utf-8"),
+                             "A 1\nB 2\n\f\nC 3\n")
+            result = self.run_index(source, destination, *options)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("already exists", result.stderr)
+
+    def test_historical_paginated(self):
+        width, gap, length = 80, 4, 11
+        result = self.run_index(FIXTURES / "INDEX.TEXT", "--columns", 2,
+                                "--width", width, "--gap", gap,
+                                "--page-length", length, "--page-numbers",
+                                "--start-page", 16)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        pages = result.stdout.split("\f\n")
+        self.assertEqual(len(pages), 3)
+        entries = []
+        for page, number in zip(pages, range(16, 19)):
+            rows = page.splitlines()
+            self.assertEqual(len(rows), length)
+            self.assertEqual(rows[-1].strip(), str(number))
+            self.assertTrue(all(len(row) <= 2 * width + gap for row in rows))
+            entries.extend(row[:width].rstrip() for row in rows[:-1]
+                           if row[:width].strip())
+            entries.extend(row[width + gap:] for row in rows[:-1]
+                           if len(row) > width + gap)
+        self.assertEqual(entries, self.historical_expected().splitlines())
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and not sys.argv[1].startswith("-"):
         EXECUTABLE = Path(sys.argv.pop(1)).resolve()

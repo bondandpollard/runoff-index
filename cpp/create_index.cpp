@@ -3,12 +3,14 @@
 // 09/12/2026  0.01  IAB  Initial standalone index consolidation engine.
 // 09/12/2026  0.02  IAB  Optional output filename with overwrite protection.
 // 09/12/2026  0.03  IAB  Optional single- and two-column formatting.
+// 09/12/2026  0.04  IAB  Optional pagination and page numbering.
 
 #include <algorithm>
 #include <charconv>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <map>
 #include <set>
 #include <sstream>
@@ -146,6 +148,9 @@ struct Layout
     int width = 40;
     int gap = 4;
     int indent = 4;
+    int page_length = 0;
+    int start_page = 1;
+    bool page_numbers = false;
 };
 
 // Approximate display width by UTF-8 code points, not bytes.
@@ -203,6 +208,105 @@ std::vector<std::string> wrap_entry(const std::string& text, const Layout& layou
     return lines;
 }
 
+// Render a consecutive section of the index in reading order.
+void write_columns(std::ostream& output, const std::vector<std::string>& lines,
+                   std::size_t first, std::size_t split, std::size_t end,
+                   const Layout& layout)
+{
+    const std::size_t left_count = split - first;
+    const std::size_t right_count = end - split;
+    for (std::size_t row = 0; row < std::max(left_count, right_count); ++row)
+    {
+        if (row < left_count)
+            output << lines[first + row];
+        if (row < right_count)
+        {
+            const std::size_t left_width = row < left_count ?
+                                           text_width(lines[first + row]) : 0;
+            output << std::string(layout.width + layout.gap - left_width, ' ')
+                   << lines[split + row];
+        }
+        output << '\n';
+    }
+}
+
+// Fill a column with complete entries. Only an entry larger than a whole
+// column may straddle a column or page boundary.
+std::size_t column_limit(const std::vector<std::size_t>& entry_ends,
+                         std::size_t first, std::size_t capacity,
+                         std::size_t total)
+{
+    const std::size_t limit = first + std::min(capacity, total - first);
+    auto boundary = std::upper_bound(entry_ends.begin(), entry_ends.end(), limit);
+    if (boundary != entry_ends.begin() && *std::prev(boundary) > first)
+        return *std::prev(boundary);
+    return limit;
+}
+
+// Balance the final page at an entry boundary, provided both columns fit.
+// Keep the greedy split if no such boundary exists (e.g. a long entry).
+std::size_t final_split(const std::vector<std::size_t>& entry_ends,
+                        std::size_t first, std::size_t end,
+                        std::size_t capacity, std::size_t split)
+{
+    std::size_t best_difference = end - first;
+    for (auto it = std::upper_bound(entry_ends.begin(), entry_ends.end(), first);
+         it != entry_ends.end() && *it < end; ++it)
+    {
+        const std::size_t left = *it - first;
+        const std::size_t right = end - *it;
+        if (left > capacity || right > capacity)
+            continue;
+        const std::size_t difference = left > right ? left - right : right - left;
+        if (difference <= best_difference)
+        {
+            best_difference = difference;
+            split = *it;
+        }
+    }
+    return split;
+}
+
+void write_paginated_index(std::ostream& output,
+                           const std::vector<std::string>& lines,
+                           const std::vector<std::size_t>& entry_ends,
+                           const Layout& layout)
+{
+    const std::size_t capacity = layout.page_length - (layout.page_numbers ? 1 : 0);
+    const std::size_t total_width = layout.columns == 2 ?
+                                    2 * layout.width + layout.gap : layout.width;
+    std::size_t first = 0;
+    unsigned long long page = layout.start_page;
+    while (first < lines.size())
+    {
+        std::size_t split = column_limit(entry_ends, first, capacity, lines.size());
+        std::size_t end = split;
+        if (layout.columns == 2)
+        {
+            if (split < lines.size())
+                end = column_limit(entry_ends, split, capacity, lines.size());
+            if (end == lines.size())
+                split = final_split(entry_ends, first, end, capacity, split);
+        }
+        if (first != 0)
+            output << "\f\n"; // Page separator, not part of the page length.
+        write_columns(output, lines, first, split, end, layout);
+        if (layout.page_numbers)
+        {
+            const std::size_t rows = std::max(split - first, end - split);
+            const std::string number = std::to_string(page);
+            output << std::string(capacity - rows, '\n');
+            if (number.size() < total_width)
+                output << std::string((total_width - number.size()) / 2, ' ');
+            output << number << '\n';
+        }
+        first = end;
+        ++page;
+    }
+    if (!output)
+        throw std::runtime_error("error writing output");
+}
+
 void write_formatted_index(std::ostream& output, const Index& index,
                            const Layout& layout)
 {
@@ -216,6 +320,12 @@ void write_formatted_index(std::ostream& output, const Index& index,
         const auto wrapped = wrap_entry(text.str(), layout);
         lines.insert(lines.end(), wrapped.begin(), wrapped.end());
         entry_ends.push_back(lines.size());
+    }
+
+    if (layout.page_length > 0)
+    {
+        write_paginated_index(output, lines, entry_ends, layout);
+        return;
     }
 
     // Choose the entry boundary nearest half the total number of lines.
@@ -238,20 +348,8 @@ void write_formatted_index(std::ostream& output, const Index& index,
         }
     }
 
-    // Read down the left column first, then down the right column.
-    const std::size_t right_count = lines.size() - split;
-    for (std::size_t row = 0; row < std::max(split, right_count); ++row)
-    {
-        if (row < split)
-            output << lines[row];
-        if (row < right_count)
-        {
-            const std::size_t left_width = row < split ? text_width(lines[row]) : 0;
-            output << std::string(layout.width + layout.gap - left_width, ' ')
-                   << lines[split + row];
-        }
-        output << '\n';
-    }
+    // Use the same renderer for paginated and unpaginated output.
+    write_columns(output, lines, 0, split, lines.size(), layout);
     if (!output)
         throw std::runtime_error("error writing output");
 }
@@ -302,10 +400,17 @@ Options parse_options(int argc, char* argv[])
             continue;
         }
         if (arg != "--columns" && arg != "--width" &&
-            arg != "--gap" && arg != "--indent")
+            arg != "--gap" && arg != "--indent" &&
+            arg != "--page-length" && arg != "--start-page" &&
+            arg != "--page-numbers")
             throw std::invalid_argument("unknown option: " + arg);
         if (!seen.insert(arg).second)
             throw std::invalid_argument("duplicate option: " + arg);
+        if (arg == "--page-numbers")
+        {
+            options.layout.page_numbers = true;
+            continue;
+        }
         if (++i == argc)
             throw std::invalid_argument("missing value for " + arg);
         if (arg == "--columns")
@@ -314,13 +419,21 @@ Options parse_options(int argc, char* argv[])
             options.layout.width = option_number(arg, argv[i], 8, 1000);
         else if (arg == "--gap")
             options.layout.gap = option_number(arg, argv[i], 1, 1000);
-        else
+        else if (arg == "--indent")
             options.layout.indent = option_number(arg, argv[i], 0, 999);
+        else if (arg == "--page-length")
+            options.layout.page_length = option_number(arg, argv[i], 2, 1000);
+        else
+            options.layout.start_page = option_number(arg, argv[i], 1, 99999999);
     }
     if (!seen.empty() && options.layout.columns == 0)
         throw std::invalid_argument("layout options require --columns 1 or 2");
     if (options.layout.indent >= options.layout.width)
         throw std::invalid_argument("indent must be less than column width");
+    if (options.layout.page_numbers && options.layout.page_length == 0)
+        throw std::invalid_argument("--page-numbers requires --page-length");
+    if (seen.count("--start-page") && !options.layout.page_numbers)
+        throw std::invalid_argument("--start-page requires --page-numbers");
     return options;
 }
 
@@ -358,7 +471,8 @@ int main(int argc, char* argv[])
     {
         std::cerr << "Error: " << error.what() << '\n'
                   << "Usage: create_index <input-file> [output-file]"
-                  << " [--columns 1|2] [--width N] [--gap N] [--indent N]\n";
+                  << " [--columns 1|2] [--width N] [--gap N] [--indent N]"
+                  << " [--page-length N] [--page-numbers] [--start-page N]\n";
         return 2;
     }
     try
