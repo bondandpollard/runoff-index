@@ -6,6 +6,13 @@
 **Recovered:** December 2026  
 **Release:** 1.00 — accepted C++ implementation 0.04 and browser implementation 0.01, 9 December 2026
 
+## Licence
+
+Copyright (c) 1987 Ian Bond — original Pascal software and documentation.
+Copyright (c) 2026 Bond & Pollard Ltd — restored and modernised implementations.
+
+Released under the MIT Licence. See [LICENSE](LICENSE) for details.
+
 ## 1. Introduction
 
 I wrote this application in 1987, aged 18, whilst working as a programmer at Manchester Polytechnic. The Polytechnic needed to produce properly formatted indexes for student theses. The Digital Standard RUNOFF installation used at the Polytechnic did not provide the required facility for consolidating consecutive page references into ranges.
@@ -468,5 +475,3 @@ The recovered files use ASCII with LF line endings. Original byte encoding, invi
 - [ ] Record deployed-site acceptance checks for the IONOS test and live environments.
 - [ ] Confirm ownership and publication permissions for the historical material.
 - [x] Publish the completed restoration on GitHub; website article and download links updated (developer-confirmed).
-
-No open-source licence is asserted by this README. The original application was developed during employment at Manchester Polytechnic; ownership and permission to publish the historical code and materials should be established separately.
