@@ -15,7 +15,10 @@ Released under the MIT Licence. See [LICENSE](LICENSE) for details.
 
 ## 1. Introduction
 
-I wrote this application in 1987, aged 18, whilst working as a programmer at Manchester Polytechnic. The Polytechnic needed to produce properly formatted indexes for student theses. The Digital Standard RUNOFF installation used at the Polytechnic did not provide the required facility for consolidating consecutive page references into ranges.
+
+I wrote this application in 1987, aged 18, whilst undertaking a Manpower Services Commission-funded NCC Data Processing Threshold Diploma course, with a work placement at Manchester Polytechnic. I provided the software to the Polytechnic for its use and retained ownership of the original Pascal software.
+
+The Polytechnic needed to produce properly formatted indexes for student theses. The Digital Standard RUNOFF installation used at the Polytechnic did not provide the required facility for consolidating consecutive page references into ranges.
 
 Rather than replace the existing document formatting software, I developed a Pascal program to perform the missing processing. The program uses the PRIMOS `SORT` utility to group index records and generates a RUNOFF input file, which RUNOFF subsequently formats into a two-column index. A CPL script automates the complete process.
 
@@ -28,6 +31,7 @@ This README is modern documentation based on the recovered material and the orig
 Website resources:
 
 - [Launch RUNOFF Index](https://www.bondpollard.co.uk/applications/runoff-index/index.html)
+- [GitHub Pages version](https://bondandpollard.github.io/runoff-index/web/)
 - [Technical article — From RUNOFF to JavaScript: Restoring a 1987 Index Formatter](https://www.bondpollard.co.uk/blog15.php)
 - [Applications](https://www.bondpollard.co.uk/applications.php) and [Downloads](https://www.bondpollard.co.uk/downloads.php)
 
@@ -473,5 +477,5 @@ The recovered files use ASCII with LF line endings. Original byte encoding, invi
 - [x] Commit and publish the accepted browser implementation.
 - [x] Update the website application, technical article, navigation and downloads page (developer-confirmed).
 - [ ] Record deployed-site acceptance checks for the IONOS test and live environments.
-- [ ] Confirm ownership and publication permissions for the historical material.
+- [x] Record the author's confirmation of ownership of the original software and its MIT licensing.
 - [x] Publish the completed restoration on GitHub; website article and download links updated (developer-confirmed).

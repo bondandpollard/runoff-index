@@ -21,7 +21,9 @@
 
 Page 1 is the spooler banner; pages 7–9 contain compiler symbol tables and the final diagnostic. These are retained in the source PDF rather than inserted into the program.
 
-The original photographs were extracted and contrast-enhanced, then manually transcribed. All 245 numbered source lines, including blank lines, are represented in the recovered file. Procedure/function start line numbers agree with the compiler listing. The duplicate lines 225–229 have been included only once. Indentation was represented with four spaces per level, and trailing whitespace and original line-ending bytes cannot be established from the photographs. The original filename and a `.PAS` copy are supplied with identical contents.
+The original photographs were extracted and contrast-enhanced, then manually transcribed. All 245 numbered source lines, including blank lines, are represented in the recovered file. Procedure/function start line numbers agree with the compiler listing. The duplicate lines 225–229 have been included only once. Indentation was represented with four spaces per level, and trailing whitespace and original line-ending bytes cannot be established from the photographs. 
+
+The recovered source is preserved under its original filename, `CREATE_INDEX.PASCAL`. The separate Free Pascal restoration is located at `pascal/create_index.pas`.
 
 No missing source lines were identified. The visually similar lower-case `l` and digit `1` were distinguished using context and the compiler symbol tables. The Runoff filenames are transcribed as `INDEX.RUNI` (letter I) and `INDEX.RUNO` (letter O). These readings can be checked against any additional surviving scripts and documentation. This is a high-confidence transcription, not a byte-for-byte verified recovery of the original electronic file.
 
